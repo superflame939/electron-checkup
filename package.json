@@ -1,0 +1,66 @@
+{
+  "name": "electron-checkup",
+  "version": "0.1.0",
+  "description": "Security scanner for Electron apps. Checks source code and finished builds against Electron's security guide, with SARIF output and a GitHub Action.",
+  "type": "module",
+  "bin": {
+    "electron-checkup": "dist/cli.js"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "docs",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "pretest": "npm run build",
+    "test": "vitest run",
+    "update-electron-data": "node scripts/update-electron-data.mjs",
+    "prepublishOnly": "npm test"
+  },
+  "keywords": [
+    "electron",
+    "security",
+    "scanner",
+    "static-analysis",
+    "sast",
+    "sarif",
+    "asar",
+    "fuses",
+    "electronegativity",
+    "github-action"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/superflame939/electron-checkup.git"
+  },
+  "homepage": "https://github.com/superflame939/electron-checkup#readme",
+  "bugs": {
+    "url": "https://github.com/superflame939/electron-checkup/issues"
+  },
+  "dependencies": {
+    "@babel/parser": "^8.1.9",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@electron/asar": "^4.3.4",
+    "@types/node": "^22.20.8",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

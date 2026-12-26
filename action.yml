@@ -1,0 +1,85 @@
+name: electron-checkup
+description: Check an Electron app against Electron's security guide, in source code or in a finished build.
+author: electron-checkup contributors
+branding:
+  icon: shield
+  color: blue
+inputs:
+  path:
+    description: Project folder, unpacked build, macOS .app or .asar file to check.
+    default: "."
+  fail-on:
+    description: Fail the job from this level up (high, medium, low, note or never).
+    default: high
+  strict:
+    description: Also fail on findings that need a person to review them.
+    default: "false"
+  baseline:
+    description: File with known findings to hide. Create it with --update-baseline.
+    default: ""
+  code-scanning:
+    description: Send results to GitHub code scanning. The job needs security-events write permission.
+    default: "false"
+outputs:
+  high:
+    description: Number of high findings.
+    value: ${{ steps.scan.outputs.high }}
+  total:
+    description: Number of findings.
+    value: ${{ steps.scan.outputs.total }}
+  sarif:
+    description: Path of the SARIF report.
+    value: ${{ steps.scan.outputs.sarif }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+    - name: Build electron-checkup
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: npm ci --ignore-scripts --no-audit --no-fund --silent && npm run --silent build
+    - name: Check
+      id: scan
+      shell: bash
+      env:
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_STRICT: ${{ inputs.strict }}
+        INPUT_BASELINE: ${{ inputs.baseline }}
+        CHECKUP: ${{ github.action_path }}/dist/cli.js
+      run: |
+        out="$RUNNER_TEMP/electron-checkup"
+        mkdir -p "$out"
+        args=(--input "$INPUT_PATH" --fail-on "$INPUT_FAIL_ON")
+        if [ "$INPUT_STRICT" = "true" ]; then args+=(--strict); fi
+        if [ -n "$INPUT_BASELINE" ]; then args+=(--baseline "$INPUT_BASELINE"); fi
+        code=0
+        node "$CHECKUP" "${args[@]}" -o "$out/report.txt" -o "$out/report.md" -o "$out/report.json" -o "$out/report.sarif" || code=$?
+        if [ "$code" -gt 1 ]; then exit "$code"; fi
+        cat "$out/report.txt"
+        cat "$out/report.md" >> "$GITHUB_STEP_SUMMARY"
+        count() { node -e 'const r=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).findings.filter(f=>!f.suppressed);console.log(process.argv[2]?r.filter(f=>f.severity===process.argv[2]).length:r.length)' "$out/report.json" "$1"; }
+        {
+          echo "high=$(count high)"
+          echo "total=$(count '')"
+          echo "sarif=$out/report.sarif"
+          echo "code=$code"
+        } >> "$GITHUB_OUTPUT"
+    - name: Send to code scanning
+      if: inputs.code-scanning == 'true'
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: ${{ steps.scan.outputs.sarif }}
+        category: electron-checkup
+    - name: Result
+      shell: bash
+      env:
+        CODE: ${{ steps.scan.outputs.code }}
+        FAIL_ON: ${{ inputs.fail-on }}
+      run: |
+        if [ "$CODE" != "0" ]; then
+          echo "::error title=electron-checkup::Found problems at level $FAIL_ON or above. The job summary lists them."
+          exit 1
+        fi
