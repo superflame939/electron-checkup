@@ -41,7 +41,7 @@ jobs:
   checkup:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: superflame939/electron-checkup@v0.1.0
         with:
           code-scanning: true # shows findings in the Security tab and on pull requests

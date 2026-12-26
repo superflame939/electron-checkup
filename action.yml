@@ -33,7 +33,7 @@ outputs:
 runs:
   using: composite
   steps:
-    - uses: actions/setup-node@v4
+    - uses: actions/setup-node@v7
       with:
         node-version: 22
     - name: Build electron-checkup
@@ -69,7 +69,7 @@ runs:
         } >> "$GITHUB_OUTPUT"
     - name: Send to code scanning
       if: inputs.code-scanning == 'true'
-      uses: github/codeql-action/upload-sarif@v3
+      uses: github/codeql-action/upload-sarif@v4
       with:
         sarif_file: ${{ steps.scan.outputs.sarif }}
         category: electron-checkup
