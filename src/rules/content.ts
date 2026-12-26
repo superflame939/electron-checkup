@@ -1,4 +1,5 @@
 import { keyName, type Node } from "../ast.js";
+import { ELECTRON_CODE } from "../context.js";
 import type { Context } from "../context.js";
 import type { SourceFile } from "../project.js";
 import { isLocalUrl } from "./navigation.js";
@@ -47,22 +48,25 @@ function webview(ctx: Context, file: SourceFile, where: Node | number, at: Map<s
 }
 
 /** Judges one policy. Only script loading counts: inline styles are common and far less dangerous. */
-function policy(ctx: Context, file: SourceFile, where: Node | number, text: string): void {
+function policy(ctx: Context, file: SourceFile, where: Node | number, text: string, whole = true): void {
   ctx.facts.cspInCode = true;
+  // In a file without Electron the policy may belong to a website in the same repository.
+  const sure = file.isMarkup || ELECTRON_CODE.test(file.text) ? "certain" : "review";
   const rules = new Map<string, string[]>();
   for (const d of text.split(";")) {
     const [name, ...src] = d.trim().split(/\s+/);
     if (name && !rules.has(name.toLowerCase())) rules.set(name.toLowerCase(), src);
   }
   const src = rules.get("script-src-elem") ?? rules.get("script-src") ?? rules.get("default-src");
-  if (!src) return ctx.report("csp", "medium", "certain", "The policy sets neither script-src nor default-src, so it does not limit scripts.", file, where);
+  if (!src && !whole) return typeof where === "number" ? undefined : ctx.couldNotRead(file, where, "part of a Content Security Policy");
+  if (!src) return ctx.report("csp", "medium", sure, "The policy sets neither script-src nor default-src, so it does not limit scripts.", file, where);
   const all = [...src, ...(rules.get("script-src") ?? [])].map((s) => s.toLowerCase());
   const bad: string[] = [];
   if (all.includes("'unsafe-inline'") && !all.some((s) => /^'(nonce-|sha\d+-|strict-dynamic)/.test(s))) bad.push("'unsafe-inline'");
   if (all.includes("'unsafe-eval'")) bad.push("'unsafe-eval'");
   for (const s of ["*", "http:", "https:", "data:", "blob:"]) if (all.includes(s)) bad.push(s);
   const serious = bad.filter((b) => b !== "blob:");
-  if (serious.length) ctx.report("csp", serious.every((b) => b === "'unsafe-eval'") ? "low" : "medium", "certain", `The policy lets scripts load from ${serious.join(", ")}.`, file, where);
+  if (serious.length) ctx.report("csp", serious.every((b) => b === "'unsafe-eval'") ? "low" : "medium", sure, `The policy lets scripts load from ${serious.join(", ")}.`, file, where);
 }
 
 export function visitContent(ctx: Context, file: SourceFile, n: Node): void {
@@ -87,12 +91,24 @@ export function visitContent(ctx: Context, file: SourceFile, n: Node): void {
       } else if (p?.type === "BinaryExpression" || p?.type === "SwitchCase") ctx.facts.cspCompared = true;
       else if (!/only$/i.test(s)) ctx.facts.cspInCode = true;
     }
-    if (v.t === "literal" && s.length < 5000 && /^\s*(default-src|script-src|img-src|connect-src|object-src|style-src)\s+\S/i.test(s) && underPolicyKey(n)) policy(ctx, file, n, s);
+    if (/(^|;)\s*[\w-]+-src(-\w+)?\s+\S/i.test(s) && underPolicyKey(n)) writtenPolicy(ctx, file, n);
   } else if (n.type === "Identifier" && /^contentSecurityPolicy$/i.test(n.name)) ctx.facts.cspInCode = true;
 }
 
+/** Judges a policy in code as a whole, also when it is a list or a sum of parts. */
+function writtenPolicy(ctx: Context, file: SourceFile, part: Node): void {
+  let root = part;
+  while ((root.parent.type === "BinaryExpression" && root.parent.operator === "+") || root.parent.type === "ArrayExpression") root = root.parent;
+  const key = `${file.path}:${root.start}`;
+  if (ctx.policiesSeen.has(key)) return;
+  ctx.policiesSeen.add(key);
+  const values = (root.type === "ArrayExpression" ? root.elements : [root]).map((e: Node) => (e ? ctx.resolver.eval(e, file) : { t: "unknown" }));
+  const text = values.map((v: any) => (v.t === "literal" ? String(v.v) : v.t === "text" ? v.prefix : "")).join(";");
+  policy(ctx, file, root, text, values.every((v: any) => v.t === "literal"));
+}
+
 function underPolicyKey(n: Node): boolean {
-  for (let p = n.parent, i = 0; p && i < 4; p = p.parent, i++) if (p.type === "ObjectProperty" && /^content-security-policy$/i.test(keyName(p) ?? "")) return true;
+  for (let p = n.parent, i = 0; p && i < 8; p = p.parent, i++) if (p.type === "ObjectProperty" && /^content-security-policy$/i.test(keyName(p) ?? "")) return true;
   return false;
 }
 

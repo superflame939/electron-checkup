@@ -46,9 +46,21 @@ export function checkVersion(ctx: Context, found: ReturnType<typeof detectVersio
   const newest = Math.max(...Object.keys(MAJOR_RELEASED).map(Number));
   const file = found.file ?? anyFile(ctx.project);
   if (!file) return;
-  const at = found.file ? Math.max(0, file.text.search(/"electron"\s*:/)) : 0;
+  const at = found.file ? dependencyAt(file) : 0;
   const old = newest - major >= 6;
   ctx.report("electron-version", old ? "high" : "medium", "certain", `Electron ${found.version ?? major} stopped getting security fixes on ${ended}. Supported now: ${newest - 2}, ${newest - 1} and ${newest} (list from ${DATA_DATE}).`, file, at);
+}
+
+/** Where package.json names Electron as a dependency. A script may have the same name. */
+function dependencyAt(file: SourceFile): number {
+  const deps = json(file);
+  for (const list of ["devDependencies", "dependencies", "optionalDependencies"]) {
+    if (deps?.[list]?.electron === undefined) continue;
+    const start = file.text.search(new RegExp(`"${list}"\\s*:\\s*\\{`));
+    const at = start < 0 ? -1 : file.text.slice(start).search(/"electron"\s*:/);
+    if (at >= 0) return start + at;
+  }
+  return 0;
 }
 
 function anyFile(p: Project): SourceFile | undefined {

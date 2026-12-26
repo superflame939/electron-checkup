@@ -1,6 +1,6 @@
 # How it compares
 
-Measured on 26 December 2026 with electron-checkup 0.1.0, [Electronegativity](https://github.com/doyensec/electronegativity) 1.10.3 and [electron-audit](https://github.com/gyugyu86/electron-audit) 0.1.11, on the source code of 20 public Electron apps.
+Measured on 26 December 2026 with electron-checkup 0.1.0 and again with 0.1.1, [Electronegativity](https://github.com/doyensec/electronegativity) 1.10.3 and [electron-audit](https://github.com/gyugyu86/electron-audit) 0.1.11, on the source code of 20 public Electron apps.
 
 These numbers come from the author of electron-checkup, so weigh them with that in mind. The rules were tuned while looking at the first 14 apps. The other 6 were scanned once, after the rules were finished.
 
@@ -33,6 +33,10 @@ Most of the wrong reports come from not knowing Electron's current default, or n
 Every `high` finding that electron-checkup was certain of was read by hand: 30 in all. 29 were right. One was in a test file whose name was not recognized, which is fixed.
 
 In the first group, electron-audit had 50 findings of `high` or `critical` that it marked as high confidence. 26 were right, 7 repeated another finding on the same window, and 17 were not problems in the app: fixed URLs passed to `shell.openExternal`, commands in build scripts and tests, and Node.js integration that context isolation already keeps away from the page.
+
+## Mistakes found later
+
+Scanning ten more projects turned up four mistakes in 0.1.0: two kinds of false alarm, one finding that was too sure of itself, and one that pointed at the wrong line. They are fixed in 0.1.1, and the results above are the same with both versions. There will be more: please report them.
 
 ## What the others do better
 

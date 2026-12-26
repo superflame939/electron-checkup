@@ -64,7 +64,8 @@ export function visitSession(ctx: Context, file: SourceFile, n: Node): void {
     const h = ctx.resolver.eval(a, file);
     if (h.t === "function") {
       const r = answers(ctx, h.file, h.node, h.node.params[1], (v) => v === 0);
-      if (r.sure.length) ctx.report("certificate-errors", "high", "certain", "This verify function accepts every certificate.", h.file, r.sure[0]);
+      if (r.sure.length && isConditional(n)) ctx.report("certificate-errors", "medium", "review", "This verify function accepts every certificate. It is set only under a condition, so check when that is.", h.file, r.sure[0]);
+      else if (r.sure.length) ctx.report("certificate-errors", "high", "certain", "This verify function accepts every certificate.", h.file, r.sure[0]);
       else if (r.maybe.length) ctx.report("certificate-errors", "medium", "review", "This verify function accepts certificates Chromium would refuse, under a condition. Check that the condition is strict.", h.file, r.maybe[0]);
     }
   }
@@ -75,7 +76,8 @@ export function visitSession(ctx: Context, file: SourceFile, n: Node): void {
       // app: (event, webContents, url, error, certificate, callback); webContents: (event, url, error, certificate, callback)
       for (const p of h.node.params.slice(4, 6)) {
         const r = answers(ctx, h.file, h.node, p, (v) => v === true);
-        if (r.sure.length) ctx.report("certificate-errors", "high", "certain", "Every invalid certificate is accepted here.", h.file, r.sure[0]);
+        if (r.sure.length && isConditional(n)) ctx.report("certificate-errors", "medium", "review", "Every invalid certificate is accepted here. The listener is added only under a condition, so check when that is.", h.file, r.sure[0]);
+        else if (r.sure.length) ctx.report("certificate-errors", "high", "certain", "Every invalid certificate is accepted here.", h.file, r.sure[0]);
         else if (r.maybe.length) ctx.report("certificate-errors", "medium", "review", "Invalid certificates are accepted here under a condition. Check that the condition is strict.", h.file, r.maybe[0]);
       }
     }

@@ -1,6 +1,6 @@
 {
   "name": "electron-checkup",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Security scanner for Electron apps. Checks source code and finished builds against Electron's security guide, with SARIF output and a GitHub Action.",
   "type": "module",
   "bin": {

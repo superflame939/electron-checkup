@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { walk } from "./ast.js";
-import { Context, type RawFinding } from "./context.js";
+import { Context, ELECTRON_CODE, type RawFinding } from "./context.js";
 import { loadProject, type SourceFile } from "./project.js";
 import { finishContent, scanMarkup, visitContent } from "./rules/content.js";
 import { finishIpc, visitIpc } from "./rules/ipc.js";
@@ -16,7 +16,6 @@ import { NAME, VERSION } from "./version.js";
 /** Files without any of these words cannot hold a finding, so they are not parsed unless something imports them. */
 const RELEVANT =
   /electron|webPreferences|BrowserWindow|openExternal|ipcMain|ipcRenderer|exposeInMainWorld|executeJavaScript|<webview|webviewTag|PermissionRequestHandler|CertificateVerifyProc|certificate-error|appendSwitch|will-navigate|will-attach-webview|WindowOpenHandler|bypassCSP|Content-Security-Policy|contentSecurityPolicy|loadURL/i;
-const ELECTRON_CODE = /["'`]electron(\/\w+)?["'`]|BrowserWindow|ipcRenderer|webPreferences/;
 
 export const RANK: Record<Severity, number> = { note: 0, low: 1, medium: 2, high: 3 };
 

@@ -3,6 +3,9 @@ import type { Project, SourceFile } from "./project.js";
 import { Resolver } from "./resolve.js";
 import type { Confidence, Severity, Unread } from "./types.js";
 
+/** Signs that a file is part of the Electron app itself. */
+export const ELECTRON_CODE = /["'`]electron(\/\w+)?["'`]|BrowserWindow|ipcRenderer|webPreferences/;
+
 export interface RawFinding {
   ruleId: string;
   severity: Severity;
@@ -40,6 +43,7 @@ export class Context {
   readonly resolver: Resolver;
   readonly findings: RawFinding[] = [];
   readonly unread: Unread[] = [];
+  readonly policiesSeen = new Set<string>();
   readonly facts: Facts = {
     windows: [],
     attachGuard: false,

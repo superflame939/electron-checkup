@@ -32,6 +32,11 @@ const BAD: [string, string, string, string, string][] = [
   ["certificate-errors", "event", "app.on('certificate-error', (event, wc, url, error, cert, callback) => { event.preventDefault(); callback(true); });", "high", "certain"],
   ["certificate-errors", "event with a condition", "app.on('certificate-error', (event, wc, url, error, cert, callback) => { if (ok(cert)) callback(true); else callback(false); });", "medium", "review"],
   ["certificate-errors", "verify proc", "session.defaultSession.setCertificateVerifyProc((request, callback) => callback(0));", "high", "certain"],
+  ["certificate-errors", "verify proc set under a condition", "if (!config.verify) session.defaultSession.setCertificateVerifyProc((request, callback) => callback(0));", "medium", "review"],
+  ["certificate-errors", "listener added under a condition", "if (dev) app.on('certificate-error', (event, wc, url, error, cert, callback) => callback(true));", "medium", "review"],
+  ["open-external", "a helper that checks something else", "function log(u) { return u.length; } w.webContents.setWindowOpenHandler(({ url }) => { if (log(url)) shell.openExternal(url); return { action: 'deny' }; });", "medium", "review"],
+  ["open-external", "what a check did not accept", "const mine = (u) => new URL(u).host === 'example.com'; w.webContents.on('will-navigate', (event, url) => { if (mine(url)) return; event.preventDefault(); shell.openExternal(url); });", "medium", "certain"],
+  ["open-external", "a condition about something else", "w.webContents.setWindowOpenHandler(({ url }) => { if (enabled(user)) shell.openExternal(url); return { action: 'deny' }; });", "medium", "certain"],
   ["dangerous-switch", "always", "app.commandLine.appendSwitch('disable-web-security');", "high", "certain"],
   ["dangerous-switch", "under a condition", "if (dev) app.commandLine.appendSwitch('ignore-certificate-errors');", "high", "review"],
   ["dangerous-switch", "site isolation", "app.commandLine.appendSwitch('disable-features', 'IsolateOrigins,site-per-process');", "medium", "certain"],
@@ -57,6 +62,8 @@ const GOOD: [string, string, string][] = [
   ["open-external", "table of fixed URLs", "const links = { a: 'https://a.example/', b: 'https://b.example/' }; const f = (k) => shell.openExternal(links[k]);"],
   ["open-external", "URL object with a fixed host", "function u(q) { const x = new URL('https://example.com/new'); x.searchParams.set('q', q); return x.toString(); } const f = (q) => shell.openExternal(u(q));"],
   ["open-external", "scheme check", "ipcMain.handle('open', (_e, url) => { if (new URL(url).protocol === 'https:') return shell.openExternal(url); });"],
+  ["open-external", "scheme check in a helper", "function target(u) { if (u.startsWith('https://')) return { kind: 'web', url: u }; return { kind: 'drop' }; } w.webContents.setWindowOpenHandler(({ url }) => { const r = target(url); if (r.kind === 'web') shell.openExternal(r.url); return { action: 'deny' }; });"],
+  ["open-external", "early return after a helper", "const fine = (u) => u.startsWith('https://'); ipcMain.handle('open', (_e, url) => { if (!fine(url)) return; shell.openExternal(url); });"],
   ["open-external", "not Electron's shell", "window.api.openExternal(url);"],
   ["permission-handler", "decides", "new BrowserWindow(); session.defaultSession.setPermissionRequestHandler((wc, p, cb) => cb(p === 'notifications'));"],
   ["insecure-url", "local server", "new BrowserWindow().loadURL('http://localhost:5173');"],
@@ -125,6 +132,15 @@ describe("pages", () => {
     expect(of({ "main.js": main, "index.ejs": `<html><head><meta http-equiv="Content-Security-Policy" content="default-src 'self'"><title><%= t %></title></head></html>` })).toEqual([]);
     const cut = of({ "main.js": `${main}\nsession.defaultSession.webRequest.onHeadersReceived((d, cb) => {\ndelete d.responseHeaders["content-security-policy"];\ncb(d); });`, "index.html": `<head><meta http-equiv="Content-Security-Policy" content="default-src 'self'"></head>` });
     expect(cut).toMatchObject([{ line: 3, message: expect.stringContaining("removed here") }]);
+  });
+  it("reads a policy written in parts as one", () => {
+    const of = (value: string, electron = true) => app({ "main.js": electron ? `const { BrowserWindow } = require("electron");\nconst h = { "Content-Security-Policy": ${value} };` : "require('electron')", "server.mjs": electron ? "" : `export const h = { "Content-Security-Policy": ${value} };` }).findings.filter((f) => f.ruleId === "csp");
+    expect(of(`["default-src 'none'", "script-src 'self'", "img-src data:", "style-src 'unsafe-inline'"].join("; ")`)).toEqual([]);
+    expect(of(`"default-src 'none'; " + "img-src data:; " + "connect-src " + host`)).toEqual([]);
+    expect(of(`["default-src 'none'", "script-src 'unsafe-inline'", "img-src data:"].join("; ")`)).toMatchObject([{ confidence: "certain", line: 2 }]);
+    expect(of(`["img-src data:", "object-src 'none'"].join("; ")`)).toMatchObject([{ message: expect.stringContaining("neither") }]);
+    expect(of(`["img-src data:", scripts].join("; ")`)).toEqual([]);
+    expect(of(`"script-src 'unsafe-inline'"`, false)).toMatchObject([{ confidence: "review", file: "server.mjs" }]);
   });
   it("reports plain HTTP scripts, but not in comments", () => {
     expect(html(`<script src="http://cdn.example/x.js"></script>`).filter((f) => f.ruleId === "insecure-url")).toMatchObject([{ line: 2, severity: "high" }]);

@@ -28,7 +28,7 @@
 - - uses: github/codeql-action/upload-sarif@v1
 -   with:
 -     sarif_file: ../electronegativity_results
-+ - uses: superflame939/electron-checkup@v0.1.0
++ - uses: superflame939/electron-checkup@v0.1.1
 +   with:
 +     code-scanning: true
 +     fail-on: never # remove this line to block pull requests

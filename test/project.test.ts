@@ -37,6 +37,9 @@ describe("following values across files", () => {
     expect(r.unread).toMatchObject([{ file: "main.js", what: "webSecurity" }]);
     expect(ids(r)).not.toContain("web-security");
   });
+  it("reads auto-accessor decorators", () => {
+    expect(app({ "main.ts": `import { app } from "electron";\nclass A { @observable accessor x = 1; }` }).errors).toEqual([]);
+  });
   it("survives circular imports and values", () => {
     const r = app({ "main.js": `import { a } from "./b.js"; import { BrowserWindow } from "electron"; let q = q2, q2 = q; new BrowserWindow({ webPreferences: a, ...q });`, "b.js": `import { b } from "./main.js"; export const a = { ...a, ...b };` });
     expect(r.errors).toEqual([]);
@@ -51,6 +54,11 @@ describe("Electron version", () => {
     expect(version({ "package.json": PKG, "yarn.lock": `electron@^45.0.0:\n  version "45.3.0"\n` })).toBe("45.3.0");
     expect(version({ "package.json": PKG, "yarn.lock": `"electron@npm:^45.0.0":\n  version: 45.3.1\n` })).toBe("45.3.1");
     expect(version({ "package.json": PKG, "pnpm-lock.yaml": `packages:\n\n  electron@45.4.0:\n    resolution: {}\n` })).toBe("45.4.0");
+  });
+  it("points at the dependency, not at a script called electron", () => {
+    const pkg = JSON.stringify({ name: "app", scripts: { electron: "node run.js" }, dependencies: { x: "1" }, devDependencies: { electron: "^30.5.0" } }, null, 2);
+    const f = scan(folder({ "main.js": "require('electron')", "package.json": pkg })).findings.find((x) => x.ruleId === "electron-version")!;
+    expect(f.snippet).toBe('"electron": "^30.5.0"');
   });
   it("reports versions without support, and old defaults", () => {
     const main = { "main.js": `const { BrowserWindow } = require("electron"); new BrowserWindow({ webPreferences: { nodeIntegration: true } });` };

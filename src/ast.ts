@@ -33,7 +33,7 @@ export function parseCode(text: string, ext: string): { ast: Node; error?: strin
   const ts = /^(ts|mts|cts|tsx|vue|svelte)$/.test(ext);
   const jsx = !/^(ts|mts|cts)$/.test(ext);
   const attempts: ParserOptions["plugins"][] = ts
-    ? [["typescript", "decorators-legacy", ...(jsx ? (["jsx"] as const) : [])]]
+    ? [["typescript", "decorators-legacy", "decoratorAutoAccessors", ...(jsx ? (["jsx"] as const) : [])]]
     : [["jsx", "decorators-legacy"], ["jsx", "flow", "decorators-legacy"], ["typescript", "decorators-legacy"]];
   let error = "";
   for (const plugins of attempts) {
