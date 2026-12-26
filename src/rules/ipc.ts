@@ -1,6 +1,7 @@
 import { keyName, unwrap, walk, type Node } from "../ast.js";
 import type { Context } from "../context.js";
 import type { SourceFile } from "../project.js";
+import { followIpcInput } from "./command.js";
 
 const GUARD = /\.(includes|has|indexOf|startsWith|some|test|hasOwnProperty)\s*\(|\bin\s+\w*(channel|allow|valid)|\b(allowed|valid|whitelist|allowlist|permitted)\w*/i;
 const POWERFUL = /^(ipcRenderer|shell|clipboard|webFrame|desktopCapturer|)$/;
@@ -16,6 +17,7 @@ export function visitIpc(ctx: Context, file: SourceFile, n: Node): void {
     ctx.facts.ipcHandlers++;
     const h = ctx.resolver.eval(n.arguments[1], file);
     if (h.t !== "function") return;
+    followIpcInput(ctx, h.file, h.node);
     const ev = h.node.params[0];
     const body = h.file.text.slice(h.node.start, h.node.end);
     const checks = /senderFrame|\bsender\.(getURL|mainFrame|id)\b/.test(body) || (ev?.type === "Identifier" && passesOn(h.node, ev.name));

@@ -140,6 +140,14 @@ export const RULES: RuleMeta[] = [
     electronegativity: [],
   },
   {
+    id: "ipc-command",
+    title: "A message from the page can start programs",
+    why: "Anything that can run script in the page can then run commands on the computer, even with context isolation and the sandbox on.",
+    fix: "Keep the program and its options fixed in the main process, pass values to execFile as separate arguments without a shell, and check each value against a list.",
+    docs: SEC + "17-validate-the-sender-of-all-ipc-messages",
+    electronegativity: [],
+  },
+  {
     id: "execute-javascript",
     title: "Page code is built from values",
     why: "If a value in the string comes from outside, it runs as code in the page.",

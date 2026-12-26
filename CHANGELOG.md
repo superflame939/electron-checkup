@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0
+
+- New rule `ipc-command`: a value the page sends over IPC becomes part of a shell command, picks which program starts, or is run as code in the main process. It follows variables, lists and helper functions, and asks for a review when something checks or changes the value first.
+- A weekly job checks that the list of Electron versions is current.
+- Forms for reporting a wrong or missing finding.
+
 ## 0.1.1
 
 Fixes for mistakes found by scanning more projects.

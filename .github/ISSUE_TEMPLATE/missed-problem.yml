@@ -1,0 +1,25 @@
+name: Missed problem
+description: It stayed quiet about something it should report
+labels: [missed problem]
+body:
+  - type: markdown
+    attributes:
+      value: Please use made-up code. Do not name an app that still has the problem; tell that project privately first.
+  - type: textarea
+    id: code
+    attributes:
+      label: The smallest code it should report
+      render: js
+    validations:
+      required: true
+  - type: textarea
+    id: risk
+    attributes:
+      label: What can go wrong with this code?
+      description: A link to Electron's documentation helps
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of electron-checkup

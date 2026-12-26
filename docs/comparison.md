@@ -1,6 +1,6 @@
 # How it compares
 
-Measured on 26 December 2026 with electron-checkup 0.1.0 and again with 0.1.1, [Electronegativity](https://github.com/doyensec/electronegativity) 1.10.3 and [electron-audit](https://github.com/gyugyu86/electron-audit) 0.1.11, on the source code of 20 public Electron apps.
+Measured on 26 December 2026 with electron-checkup 0.1.0, 0.1.1 and 0.2.0, [Electronegativity](https://github.com/doyensec/electronegativity) 1.10.3 and [electron-audit](https://github.com/gyugyu86/electron-audit) 0.1.11, on the source code of 20 public Electron apps.
 
 These numbers come from the author of electron-checkup, so weigh them with that in mind. The rules were tuned while looking at the first 14 apps. The other 6 were scanned once, after the rules were finished.
 
@@ -36,11 +36,15 @@ In the first group, electron-audit had 50 findings of `high` or `critical` that 
 
 ## Mistakes found later
 
-Scanning ten more projects turned up four mistakes in 0.1.0: two kinds of false alarm, one finding that was too sure of itself, and one that pointed at the wrong line. They are fixed in 0.1.1, and the results above are the same with both versions. There will be more: please report them.
+Scanning ten more projects turned up four mistakes in 0.1.0: two kinds of false alarm, one finding that was too sure of itself, and one that pointed at the wrong line. They are fixed in 0.1.1, and the results above are the same in every version since. There will be more: please report them.
+
+## Commands from a page (new in 0.2.0)
+
+The `ipc-command` rule follows values from IPC messages to shells, programs and eval. It was run on the 20 apps and the ten later projects, and reported four places. All four were read by hand, and in all four a value from the page does get there, one of them called certain and three marked for review. That does not mean they can be attacked: a page has to be taken over first. Reading the other files in these projects that both handle IPC and start programs turned up no direct case that it missed, but it does not follow values through methods of a class.
 
 ## What the others do better
 
-- **electron-audit** finds commands built from values and passed to a shell. It was sure of two such places in app code. electron-checkup does not look for them.
+- **electron-audit** finds commands built from values and passed to a shell, anywhere in the code. electron-checkup looks only at what arrives in IPC messages.
 - **Electronegativity** has checks for moving between two Electron versions.
 - **[hexvero](https://github.com/maximilianfeix/hexvero)** compares two finished builds and shows which IPC channels, preload functions and hosts changed. It also has an audit command for a single build. It was not run for this comparison; going by its documentation, it reads finished builds, not source code.
 - **[bundle-provenance](https://github.com/koodikiht/bundle-provenance)** checks fuses, macOS entitlements and bundled packages in finished builds in more depth. It was not run either.

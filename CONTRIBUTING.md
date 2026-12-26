@@ -19,6 +19,8 @@ node dist/cli.js path/to/an/electron/app
 - Add at least one case that must be reported and one that must stay quiet to `test/rules.test.ts`.
 - Never run, import or evaluate anything from the scanned app.
 
-A wrong finding is a bug. Open an issue with a few lines of code that cause it.
+A wrong finding is a bug. Open an issue with a few lines of code that cause it. A missed problem is worth an issue too.
 
-When a new Electron major comes out, run `npm run update-electron-data` and commit the result.
+Run `npm test` before you open a pull request, and add a line to `CHANGELOG.md` when users will notice the change.
+
+When a new Electron major comes out, the weekly "Electron versions" job fails. Run `npm run update-electron-data` and commit the result.

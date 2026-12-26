@@ -42,7 +42,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: superflame939/electron-checkup@v0.1.1
+      - uses: superflame939/electron-checkup@v0.2.0
         with:
           code-scanning: true # shows findings in the Security tab and on pull requests
 ```
@@ -69,6 +69,7 @@ Run `npx electron-checkup --list-rules` for the full list with the old Electrone
 | `navigation`, `window-open`, `permission-handler` | Missing or always-yes handlers |
 | `open-external` | `shell.openExternal` with a URL that nothing checks |
 | `ipc-exposed`, `ipc-sender` | Preload scripts that hand the page `ipcRenderer` or let it pick any channel, and handlers that ignore the sender |
+| `ipc-command` | Values from a page that reach a shell, pick the program to start, or run as code in the main process |
 | `csp` | Missing, weak or removed Content Security Policies |
 | `insecure-url`, `certificate-errors` | Plain HTTP content and accepted invalid certificates |
 | `dangerous-switch`, `custom-protocol`, `execute-javascript`, `warnings-disabled` | Switches such as `--no-sandbox`, `bypassCSP`, code built from values, hidden warnings |
@@ -113,7 +114,7 @@ console.log(report.findings, report.unread);
 ## What it cannot do
 
 - It reads code and does not run it. Values made at run time are listed as unread. A clean result is not proof that an app is safe.
-- It does not look for general bugs such as command injection, or for known holes in npm packages. Use a general scanner and `npm audit` for those.
+- It does not look for general bugs, or for known holes in npm packages. Use a general scanner and `npm audit` for those. It follows shell commands only from IPC messages, through functions but not through methods of a class.
 - Test files, `node_modules` and output folders are left out when scanning source.
 - Installers (`.exe` setups, `.dmg`, `.AppImage`, `.deb`) have to be unpacked first.
 - In minified code it finds less, because names are gone.
