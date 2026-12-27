@@ -29,7 +29,7 @@ jobs:
           if [ -n "$(npm view "$spec" version 2>/dev/null)" ]; then
             echo "$spec is already on npm"
           else
-            npm publish
+            npm publish --loglevel verbose # says why when npm refuses the trusted publisher
           fi
   tag:
     needs: publish
